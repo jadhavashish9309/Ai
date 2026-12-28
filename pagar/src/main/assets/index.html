@@ -45,7 +45,7 @@ nav button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 <body>
 <main>
 <header><h1 data-t="title"></h1><select id="lang" aria-label="Language"><option value="0">Roman Marathi</option><option value="1">मराठी</option><option value="2">English</option></select></header>
-<nav><button type="button" data-tab="home" data-t="home"></button><button type="button" data-tab="att" data-t="att"></button><button type="button" data-tab="log">Logsheet</button><button type="button" data-tab="udh" data-t="udh"></button><button type="button" data-tab="cfg" data-t="cats"></button></nav>
+<nav><button type="button" data-tab="home" data-t="home"></button><button type="button" data-tab="att" data-t="att"></button><button type="button" data-tab="udh" data-t="udh"></button><button type="button" data-tab="cfg" data-t="cats"></button></nav>
 <div class="mut" id="msg" role="status">Loading…</div>
 
 <div id="home">
@@ -89,21 +89,6 @@ nav button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 <div class="hero"><div data-t="calc"></div><div id="calc" style="font-size:32px;font-weight:700">₹0</div><div id="split" style="font-weight:600"></div><div id="asum"></div></div>
 <form id="uf2" style="margin-bottom:12px"><button disabled data-t="use"></button></form>
 <section><h2 data-t="att"></h2><div id="alist"></div></section>
-</div>
-
-<div id="log" hidden>
-<section><h2>Logsheet bhara</h2>
-<input id="photo" type="file" hidden><p id="lmsg" role="status" style="font-weight:600"></p>
-<p class="mut">Morning (shift 1): gas 30 kg chya var = 1 tas OT. Shift 2: 40 kg chya var = 1 tas OT. Let = 1 tas OT. Save kela ki hajeri aapoaap lagte.</p></section>
-<section><h2>Aajchi nond</h2>
-<form id="lf">
-<div class="row"><label>Tarikh<input id="ldate" type="date" required></label><label>Shift<select id="lshift"><option value="1">1 (Morning)</option><option value="2">2 (Second)</option></select></label></div>
-<div class="row"><label>Gas (kg)<input id="lcng" type="number" inputmode="decimal" min="0" step="any"></label><label>Ekun km<input id="lkm" type="number" inputmode="decimal" min="0" step="any"></label></div>
-<div class="row"><label>UPI ₹<input id="lupi" type="number" inputmode="decimal" min="0" step="any"></label><label>Cash ₹<input id="lcash" type="number" inputmode="decimal" min="0" step="any"></label></div>
-<label>Route var let?<select id="llate"><option value="0">Nahi</option><option value="1">Ho</option></select></label>
-<button disabled>Save kara</button>
-</form></section>
-<section><h2>Logsheet nondi</h2><p class="mut" id="ltot"></p><div id="llist"></div></section>
 </div>
 
 <div id="udh" hidden>
@@ -158,7 +143,7 @@ const t=k=>T[k][L],catName=c=>BASE.find(b=>b[1]===c)?.[L]??c;
 const now=new Date(),pad=n=>String(n).padStart(2,'0');
 const today=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
 $('date').value=$('idate').value=today;$('month').value=today.slice(0,7);
-let data={},db=null,base='',sampler=null,aotDirty=false;
+let data={},db=null,base='',aotDirty=false;
 const rs=n=>(n<0?'-':'')+'₹'+Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:2});
 const sum=a=>a.reduce((s,[,v])=>s+v.amt,0),pick=p=>Object.entries(data).filter(([k])=>k.startsWith(p));
 const cats=()=>data.cfg?.cats||BASE.map(b=>b[1]);
@@ -172,8 +157,7 @@ const dm=d=>d.split('-').reverse().join('/');
 function renderAtt(){
  options('ast',Object.entries(ST).filter(([k])=>k!=='p'&&k!=='d').map(([k,v])=>[k,v[L]]));
  const m=$('amonth').value,r=data.rate||{},days=pick('a-').filter(([,v])=>v.date.startsWith(m)).sort((a,b)=>b[0].localeCompare(a[0]));
- const logs=pick('l-').filter(([,v])=>v.date.startsWith(m)),lot={};logs.forEach(([,v])=>lot[v.date]=(lot[v.date]||0)+v.ot);
- const n=k=>days.filter(([,v])=>v.s===k).length,hrs=days.reduce((s,[,v])=>s+v.ot,0)+Object.values(lot).reduce((s,x)=>s+x,0);
+ const n=k=>days.filter(([,v])=>v.s===k).length,hrs=days.reduce((s,[,v])=>s+v.ot,0);
  const pay=Math.round(((r.day||0)*(n('p')+n('d')+n('l')+n('h')/2)+(r.dbl||r.day||0)*n('d')+(r.ot||0)*hrs)*100)/100;
  $('calc').textContent=rs(pay);
  const otPay=Math.round((r.ot||0)*hrs*100)/100;
@@ -181,9 +165,9 @@ function renderAtt(){
  $('asum').textContent=Object.keys(ST).map(k=>ST[k][L]+' '+n(k)).join(' · ')+' · '+t('otHr')+' '+hrs;
  [['rday',r.day],['rdbl',r.dbl],['rot',r.ot]].forEach(([i,v])=>{if(document.activeElement!==$(i))$(i).value=v||''});
  if(!aotDirty)$('aot').value=data['a-'+$('adate').value]?.ot||'';
- fill('alist',days.map(([k,v])=>item(dm(v.date)+' · '+ST[v.s][L],v.ot+(lot[v.date]||0)?t('otHr')+' '+(v.ot+(lot[v.date]||0))+(lot[v.date]?' (logsheet '+lot[v.date]+')':''):'',delBtn(()=>save(k,null)))));
+ fill('alist',days.map(([k,v])=>item(dm(v.date)+' · '+ST[v.s][L],v.ot?t('otHr')+' '+v.ot:'',delBtn(()=>save(k,null)))));
  const worked=n('p')+n('d')+n('h');
- $('stats').replaceChildren(...[['worked',worked],['duties',n('p')+2*n('d')+n('h')/2],['otH',hrs],['otD',new Set([...days.filter(([,v])=>v.ot>0).map(([,v])=>v.date),...Object.keys(lot).filter(d=>lot[d]>0)]).size]].map(([k,v])=>{const d=el('div');const b=el('div',null,v);b.style.fontSize='26px';b.style.fontWeight=700;d.append(b,el('div','mut',t(k)));return d}));
+ $('stats').replaceChildren(...[['worked',worked],['duties',n('p')+2*n('d')+n('h')/2],['otH',hrs],['otD',new Set([...days.filter(([,v])=>v.ot>0).map(([,v])=>v.date)]).size]].map(([k,v])=>{const d=el('div');const b=el('div',null,v);b.style.fontSize='26px';b.style.fontWeight=700;d.append(b,el('div','mut',t(k)));return d}));
  calendar(m);
  $('sel').textContent=dm($('adate').value);
  return pay;
@@ -196,49 +180,13 @@ function calendar(m){
   const d=m+'-'+pad(i),v=data['a-'+d];
   const b=btn(String(i),()=>{$('adate').value=d;const x=data['a-'+d];$('ast').value=x&&x.s!=='p'&&x.s!=='d'?x.s:'h';aotDirty=false;$('sel').textContent=dm(d);$('aot').value=x?.ot||'';$('af').scrollIntoView({behavior:'smooth',block:'center'})},(v?.s||'')+(d===today?' now':''));
   const tag=!v?'':v.s==='w'?'W.Off':v.s==='a'?'Absent':v.s==='l'?'Suti':v.s==='h'?'1/2':v.s==='d'?'Double':'';
-  const o=(v?.ot||0)+pick('l-').reduce((s,[,x])=>s+(x.date===d?x.ot:0),0);
-  b.append(el('small',null,tag),el('small',null,o?'OT '+o+'h':''));
+  b.append(el('small',null,tag),el('small',null,v?.ot?'OT '+v.ot+'h':''));
   cells.push(b);
  }
  $('cal').replaceChildren(...cells);
 }
-function renderLog(){
- const m=$('amonth').value,l=pick('l-').filter(([,v])=>v.date.startsWith(m)).sort((a,b)=>b[0].localeCompare(a[0]));
- const tot=f=>Math.round(l.reduce((s,[,v])=>s+(v[f]||0),0)*10)/10;
- $('ltot').textContent=m.split('-').reverse().join('/')+': '+tot('km')+' km · Collection '+rs(tot('upi')+tot('cash'))+' · OT '+tot('ot')+' tas';
- fill('llist',l.map(([k,v])=>item(dm(v.date)+' · Shift '+v.shift+' · OT '+v.ot,(v.km||0)+' km · '+rs((v.upi||0)+(v.cash||0))+' · Gas '+(v.cng||'--')+' kg'+(v.late?' · Let':''),delBtn(()=>save(k,null)))));
-}
-async function saveLog(){
- const date=val('ldate'),shift=+val('lshift'),cng=+val('lcng')||0,late=val('llate')==='1';
- const gas=cng>(shift===1?30:40)?1:0,ot=gas+(late?1:0);
- if(!await save('l-'+date+'-'+shift,{date,shift,cng,late,ot,km:+val('lkm')||0,upi:+val('lupi')||0,cash:+val('lcash')||0}))return;
- const a=data['a-'+date],both=data['l-'+date+'-'+(3-shift)];
- let ok=true;
- if(!a)ok=await save('a-'+date,{date,s:both?'d':'p',ot:0});
- else if(both&&a.s==='p')ok=await save('a-'+date,{...a,s:'d'});
- $('amonth').value=date.slice(0,7);render();
- const s=!a?(both?'d':'p'):both&&a.s==='p'?'d':a.s;
- $('lmsg').textContent=!ok?t('failed'):'✓ '+dm(date)+' · Hajeri: '+(s?ST[s][L]:'')+' · OT '+ot+' tas'+(gas?' (gas)':'')+(late?' (let)':'')+(cng?'':' · Gas kg bharla nahi');
-}
-form('lf',saveLog);
-$('photo').onchange=async()=>{
- const f=$('photo').files[0];if(!f)return;
- if(!sampler){$('lmsg').textContent='Ithe photo vachta yet nahi. Khali hatane bhara.';return}
- $('photo').disabled=true;$('lmsg').textContent='Photo vachat ahe…';
- try{
-  const r=await sampler.json('The image is a PMPML bus logsheet, handwritten, in Marathi and English. Reply with only JSON: {"date":"YYYY-MM-DD","shift":1 or 2,"km":total km number,"cng_kg":number from the total CNG field or remarks or null,"upi":number,"cash":number,"late":true only if a remark says the bus or trip ran late (let, late, ushir) else false}. The sheet writes dates as day/month/year. The shift is often a circled Roman numeral (I or II). Use null for anything you cannot read. Do not guess.',{images:f});
-  const num=x=>x==null?'':x;
-  $('ldate').value=/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:'';
-  $('lshift').value=r.shift===2?'2':'1';
-  $('lcng').value=num(r.cng_kg);$('lkm').value=num(r.km);$('lupi').value=num(r.upi);$('lcash').value=num(r.cash);
-  $('llate').value=r.late===true?'1':'0';
-  if($('ldate').value&&(r.shift===1||r.shift===2))await saveLog();
-  else $('lmsg').textContent='Tarikh kiva shift vachta aali nahi. Khali bhara ani Save kara.';
- }catch(e){$('lmsg').textContent='Photo vachta aala nahi. Parat try kara kiva khali bhara.'}
- $('photo').disabled=false;$('photo').value='';
-};
 function render(){
- renderAtt();renderLog();
+ renderAtt();
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
  options('cat',cats().map(c=>[c,catName(c)]));
  options('ikind',Object.entries(KINDS).map(([k,v])=>[k,v[L]]));
@@ -267,7 +215,7 @@ async function save(k,v){
 }
 function ready(){document.querySelectorAll('form button').forEach(b=>b.disabled=false)}
 function local(){db=null;try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}ready();render();$('rbox').open=!data.rate;$('msg').textContent=t('local')}
-function tab(n){['home','att','log','udh','cfg'].forEach(i=>$(i).hidden=i!==n);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===n))}
+function tab(n){['home','att','udh','cfg'].forEach(i=>$(i).hidden=i!==n);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===n))}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function form(id,fn){$(id).onsubmit=async e=>{e.preventDefault();const b=e.submitter||$(id).querySelector('button');b.disabled=true;await fn();b.disabled=false}}
 const val=i=>$(i).value.trim();
@@ -282,7 +230,6 @@ form('rf',async()=>{if(await save('rate',{day:+val('rday'),dbl:+val('rdbl'),ot:+
 $('af').onsubmit=async e=>{e.preventDefault();const k=e.submitter?.value;if(!k)return;const d=val('adate');if(await save('a-'+d,{date:d,s:k==='x'?$('ast').value:k,ot:+val('aot')})){aotDirty=false;$('amonth').value=d.slice(0,7);render()}};
 form('uf2',async()=>{const m=val('amonth'),pay=renderAtt();if(pay&&await save('sal-'+m,{amt:pay})){$('month').value=m;render();tab('home')}});
 $('aot').oninput=()=>{aotDirty=true};
-window.claude?.use?.('sample').then(s=>sampler=s).catch(()=>{});
 $('amonth').onchange=render;
 const step=n=>{const [y,m]=($('amonth').value||today.slice(0,7)).split('-').map(Number),d=new Date(y,m-1+n,1);$('amonth').value=d.getFullYear()+'-'+pad(d.getMonth()+1);render()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
