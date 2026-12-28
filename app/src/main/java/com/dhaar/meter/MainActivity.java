@@ -12,14 +12,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Vibrator;
 import android.view.WindowManager;
-import android.widget.CheckBox;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private TextView watts, info;
-    private CheckBox alarm;
+    private CoreView view;
     private ToneGenerator tone;
     private boolean rang;
 
@@ -33,28 +29,11 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (24 * getResources().getDisplayMetrics().density);
-        root.setPadding(pad, pad * 2, pad, pad);
-        text(root, 28).setText("Watt Meter");
-        watts = text(root, 56);
-        info = text(root, 20);
-        alarm = new CheckBox(this);
-        alarm.setText("80% ला आवाज");
-        alarm.setTextSize(20);
-        alarm.setChecked(true);
-        root.addView(alarm);
-        setContentView(root);
+        view = new CoreView(this);
+        getWindow().setStatusBarColor(0xFF050816);
+        getWindow().setNavigationBarColor(0xFF050816);
+        setContentView(view);
         tone = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
-    }
-
-    private TextView text(LinearLayout root, int size) {
-        TextView t = new TextView(this);
-        t.setTextSize(size);
-        t.setPadding(0, 0, 0, 24);
-        root.addView(t);
-        return t;
     }
 
     private void update() {
@@ -72,20 +51,14 @@ public class MainActivity extends Activity {
         // Most phones report microamps, some report milliamps
         double amps = Math.abs(raw) < 20000 ? Math.abs(raw) / 1000.0 : Math.abs(raw) / 1000000.0;
 
-        watts.setText(plugged && known ? String.format("%.1f W", volts * amps) : "-- W");
-        String s = (plugged ? "चार्जर लावलेला आहे" : "चार्जर लावलेला नाही")
-                + "\nबॅटरी: " + pct + "%"
-                + "\nव्होल्टेज: " + String.format("%.2f V", volts)
-                + "\nकरंट: " + (known ? String.format("%.2f A", amps) : "--")
-                + "\nतापमान: " + temp + " °C";
+        String eta = plugged ? "" : "चार्जर लावा आणि वेग पाहा";
         if (plugged && Build.VERSION.SDK_INT >= 28) {
             long ms = bm.computeChargeTimeRemaining();
-            if (ms > 0) s += "\nफुल व्हायला: " + (ms / 60000) + " मि";
+            if (ms > 0) eta = "फुल व्हायला " + (ms / 60000) + " मिनिटे";
         }
-        if (temp >= 43) s += "\nबॅटरी गरम आहे!";
-        info.setText(s);
+        view.set(plugged, pct, known, volts, amps, temp, eta);
 
-        if (plugged && alarm.isChecked() && pct >= 80) {
+        if (plugged && view.alarm && pct >= 80) {
             if (!rang) {
                 rang = true;
                 tone.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 3000);
