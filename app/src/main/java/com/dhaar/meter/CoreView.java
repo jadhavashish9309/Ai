@@ -1,6 +1,7 @@
 package com.dhaar.meter;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -11,11 +12,26 @@ import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 /** Whole screen, drawn on a 360 x 720 grid and scaled to fit. */
 public class CoreView extends View {
-    private static final int BG = 0xFF050816, CYAN = 0xFF22E4FF, VIOLET = 0xFF8B5CFF,
+    private static final int BG = 0xFF050816, VIOLET = 0xFF8B5CFF,
             LIME = 0xFF7CFFB2, AMBER = 0xFFFFB020, WHITE = 0xFFEAF6FF, DIM = 0xFF7D8BB0;
+
+    private static final int[] THEMES = {0xFF22E4FF, 0xFFFF4FD8, 0xFFFFD23F};
+    private static final String[] THEME_NAMES = {"निळा", "गुलाबी", "सोनेरी"};
+    private final SharedPreferences prefs;
+    private int tab, theme;
+    int target;
+    boolean heat, vibrate;
+    private String health = "--", tech = "--", cycles = "--";
+    private boolean charging;
+    private long start, samples;
+    private int startPct, lastPct;
+    private double peak, sum;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path hex = new Path(), path = new Path();
@@ -27,10 +43,14 @@ public class CoreView extends View {
     private double power, volts, amps, temp;
     private boolean known;
     private String eta = "";
-    boolean alarm = true;
 
     public CoreView(Context c) {
         super(c);
+        prefs = c.getSharedPreferences("watt", Context.MODE_PRIVATE);
+        theme = prefs.getInt("theme", 0);
+        target = prefs.getInt("target", 80);
+        heat = prefs.getBoolean("heat", true);
+        vibrate = prefs.getBoolean("vibrate", true);
         for (int i = 0; i < 6; i++) {
             double a = Math.PI / 3 * i - Math.PI / 2;
             float x = 180 + (float) Math.cos(a) * 128, y = 225 + (float) Math.sin(a) * 128;
@@ -50,7 +70,94 @@ public class CoreView extends View {
         power = known ? volts * amps : 0;
         System.arraycopy(history, 1, history, 0, history.length - 1);
         history[history.length - 1] = (float) power;
+        session();
         invalidate();
+    }
+
+    void details(String health, String tech, String cycles) {
+        this.health = health;
+        this.tech = tech;
+        this.cycles = cycles;
+    }
+
+    private void session() {
+        if (plugged) {
+            if (!charging) {
+                charging = true;
+                start = System.currentTimeMillis();
+                startPct = pct;
+                peak = 0;
+                sum = 0;
+                samples = 0;
+            }
+            lastPct = pct;
+            if (known) {
+                peak = Math.max(peak, power);
+                sum += power;
+                samples++;
+            }
+        } else if (charging) {
+            charging = false;
+            String line = new SimpleDateFormat("d MMM HH:mm", Locale.US).format(new Date(start))
+                    + "  ·  " + startPct + "→" + lastPct + "%  ·  " + String.format("%.0f W", peak);
+            String[] old = prefs.getString("history", "").split("\n");
+            for (int i = 0; i < Math.min(4, old.length); i++) {
+                if (!old[i].isEmpty()) line += "\n" + old[i];
+            }
+            prefs.edit().putString("history", line).apply();
+        }
+    }
+
+    private void row(Canvas c, float y, String name, String value) {
+        text(c, name, 32, y, 14, DIM, Paint.Align.LEFT, false);
+        text(c, value, 328, y, 16, WHITE, Paint.Align.RIGHT, true);
+    }
+
+    private void stats(Canvas c, int main) {
+        card(c, 16, 84, 344, 302);
+        text(c, "या वेळचे चार्जिंग", 32, 112, 14, main, Paint.Align.LEFT, true);
+        long mins = charging ? (System.currentTimeMillis() - start) / 60000 : 0;
+        row(c, 146, "वेळ", charging ? mins + " मि" : "--");
+        row(c, 176, "वाढलेली बॅटरी", charging ? (lastPct - startPct) + "%" : "--");
+        row(c, 206, "कमाल पॉवर", charging ? String.format("%.1f W", peak) : "--");
+        row(c, 236, "सरासरी पॉवर", charging && samples > 0 ? String.format("%.1f W", sum / samples) : "--");
+        text(c, "ॲप उघडल्यापासून मोजले", 32, 280, 11, DIM, Paint.Align.LEFT, false);
+
+        card(c, 16, 316, 344, 438);
+        row(c, 350, "बॅटरी स्थिती", health);
+        row(c, 382, "प्रकार", tech);
+        row(c, 414, "चार्ज सायकल", cycles);
+
+        card(c, 16, 452, 344, 628);
+        text(c, "मागील चार्जिंग", 32, 480, 14, main, Paint.Align.LEFT, true);
+        String log = prefs.getString("history", "");
+        if (log.isEmpty()) log = "अजून नोंद नाही";
+        String[] lines = log.split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            text(c, lines[i], 32, 510 + i * 25, 13, WHITE, Paint.Align.LEFT, false);
+        }
+    }
+
+    private void settings(Canvas c, int main) {
+        String[] names = {"अलार्म (बॅटरी %)", "गरम बॅटरी इशारा", "व्हायब्रेशन", "रंग", "नोंदी पुसा"};
+        String[] values = {target == 0 ? "बंद" : target + "%", heat ? "चालू" : "बंद",
+                vibrate ? "चालू" : "बंद", THEME_NAMES[theme], "✕"};
+        for (int i = 0; i < names.length; i++) {
+            float t = 92 + i * 72;
+            card(c, 16, t, 344, t + 60);
+            text(c, names[i], 32, t + 36, 16, WHITE, Paint.Align.LEFT, false);
+            text(c, values[i], 328, t + 36, 18, main, Paint.Align.RIGHT, true);
+        }
+        text(c, "बदलण्यासाठी tap करा", 180, 474, 12, DIM, Paint.Align.CENTER, false);
+    }
+
+    private void tabs(Canvas c, int main) {
+        String[] names = {"LIVE", "आकडे", "सेटिंग"};
+        for (int i = 0; i < 3; i++) {
+            float l = 16 + i * 112;
+            card(c, l, 642, l + 104, 696);
+            text(c, names[i], l + 52, 675, 15, i == tab ? main : DIM, Paint.Align.CENTER, true);
+        }
     }
 
     private void text(Canvas c, String s, float x, float y, float size, int color, Paint.Align align, boolean bold) {
@@ -94,7 +201,7 @@ public class CoreView extends View {
         c.translate(dx, dy);
         c.scale(scale, scale);
 
-        int main = temp >= 43 ? AMBER : plugged ? LIME : CYAN;
+        int main = temp >= 43 ? AMBER : plugged ? LIME : THEMES[theme];
 
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1);
@@ -105,6 +212,12 @@ public class CoreView extends View {
         p.setLetterSpacing(0.3f);
         text(c, "WATT METER", 180, 38, 20, WHITE, Paint.Align.CENTER, true);
         p.setLetterSpacing(0);
+        tabs(c, main);
+        if (tab != 0) {
+            if (tab == 1) stats(c, main); else settings(c, main);
+            postInvalidateDelayed(500);
+            return;
+        }
         text(c, temp >= 43 ? "● बॅटरी गरम आहे" : plugged ? "● चार्ज होत आहे" : "● बॅटरीवर", 180, 64, 13, main,
                 Paint.Align.CENTER, false);
 
@@ -164,24 +277,25 @@ public class CoreView extends View {
 
         text(c, eta, 180, 628, 14, WHITE, Paint.Align.CENTER, false);
 
-        card(c, 16, 642, 344, 696);
-        text(c, "80% अलार्म", 36, 675, 16, WHITE, Paint.Align.LEFT, true);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(alarm ? CYAN : 0xFF2A335A);
-        c.drawRoundRect(new RectF(272, 655, 328, 683), 14, 14, p);
-        p.setColor(BG);
-        c.drawCircle(alarm ? 314 : 286, 669, 11, p);
-
         postInvalidateDelayed(33);
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        float y = (e.getY() - dy) / scale;
-        if (y < 642 || y > 696) return false;
-        if (e.getAction() == MotionEvent.ACTION_UP) {
-            alarm = !alarm;
-            invalidate();
+        if (e.getAction() != MotionEvent.ACTION_UP) return true;
+        float x = (e.getX() - dx) / scale, y = (e.getY() - dy) / scale;
+        if (y >= 642 && y <= 696) {
+            tab = Math.max(0, Math.min(2, (int) ((x - 16) / 112)));
+        } else if (tab == 2 && y >= 92 && y < 452) {
+            int i = (int) ((y - 92) / 72);
+            if (i == 0) target = target == 0 ? 80 : target == 80 ? 90 : target == 90 ? 100 : 0;
+            else if (i == 1) heat = !heat;
+            else if (i == 2) vibrate = !vibrate;
+            else if (i == 3) theme = (theme + 1) % THEMES.length;
+            else prefs.edit().remove("history").apply();
+            prefs.edit().putInt("target", target).putBoolean("heat", heat)
+                    .putBoolean("vibrate", vibrate).putInt("theme", theme).apply();
         }
+        invalidate();
         return true;
     }
 }

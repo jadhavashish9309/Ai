@@ -17,7 +17,7 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private CoreView view;
     private ToneGenerator tone;
-    private boolean rang;
+    private boolean rang, hotRang;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -56,17 +56,26 @@ public class MainActivity extends Activity {
             long ms = bm.computeChargeTimeRemaining();
             if (ms > 0) eta = "फुल व्हायला " + (ms / 60000) + " मिनिटे";
         }
+        int h = b.getIntExtra(BatteryManager.EXTRA_HEALTH, 0);
+        String health = h == BatteryManager.BATTERY_HEALTH_GOOD ? "चांगली"
+                : h == BatteryManager.BATTERY_HEALTH_OVERHEAT ? "गरम"
+                : h == BatteryManager.BATTERY_HEALTH_DEAD ? "खराब" : "--";
+        String tech = b.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY);
+        int cycles = Build.VERSION.SDK_INT >= 34 ? b.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1) : -1;
+        view.details(health, tech == null ? "--" : tech, cycles > 0 ? String.valueOf(cycles) : "--");
         view.set(plugged, pct, known, volts, amps, temp, eta);
 
-        if (plugged && view.alarm && pct >= 80) {
-            if (!rang) {
-                rang = true;
-                tone.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 3000);
-                ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(1000);
-            }
-        } else {
-            rang = false;
-        }
+        boolean full = plugged && view.target > 0 && pct >= view.target;
+        if (full && !rang) alert();
+        rang = full;
+        boolean hot = view.heat && temp >= 43;
+        if (hot && !hotRang) alert();
+        hotRang = hot;
+    }
+
+    private void alert() {
+        tone.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 3000);
+        if (view.vibrate) ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(1000);
     }
 
     @Override protected void onResume() {
