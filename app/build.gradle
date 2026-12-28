@@ -6,7 +6,18 @@ android {
         applicationId 'com.dhaar.meter'
         minSdk 26
         targetSdk 34
-        versionCode 4
-        versionName '3.1'
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '100') as int)
+        versionName '3.2'
+    }
+    signingConfigs {
+        watt {
+            storeFile rootProject.file('watt.jks')
+            storePassword 'android'
+            keyAlias 'watt'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.watt }
     }
 }
