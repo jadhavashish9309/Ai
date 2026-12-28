@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>पगार हिशोब</title>
+<meta name="claude:search" content="Salary and daily expense tracker in Roman Marathi, Marathi or English. Record salary, OT and allowances, daily spending with editable categories, money lent or borrowed, and monthly instalments. Also called kharcha hishob or budget app.">
+<style>
+:root{--bg:#f2f5f3;--card:#fff;--ink:#17231e;--mut:#5f6d65;--line:#dbe3de;--acc:#0f6b57;--on:#fff;--bad:#b3362b}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1513;--card:#19211e;--ink:#e7eeea;--mut:#98a69f;--line:#2b3833;--acc:#4fc7a4;--on:#06180f;--bad:#ff8a7d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:14px}
+h1{font-size:21px;margin:0;flex:1}h2{font-size:16px;margin:0 0 8px}
+header,.row,.item{display:flex;gap:8px;align-items:center}header{margin-bottom:10px}header select{width:auto}
+.row>*{flex:1}.row{align-items:flex-end;margin-bottom:8px}.row>label{margin:0}
+section,.hero{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.hero{background:var(--acc);color:var(--on);border:0}
+#bal{font-size:36px;font-weight:700}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;min-width:0}
+button{background:var(--acc);color:var(--on);border:0;font-weight:600}
+button:disabled{opacity:.5}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{background:var(--card);color:var(--mut);border:1px solid var(--line)}
+nav button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.mut{color:var(--mut);font-size:13px}
+.item{border-top:1px solid var(--line);padding:8px 0}
+.item>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.item button{width:auto;padding:6px 10px;font-size:14px}
+.item button.del{background:none;color:var(--bad)}
+.bar{height:8px;background:var(--acc);border-radius:4px}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+#cal b{font-size:11px;color:var(--mut)}
+#cal button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 0;min-height:58px;font-size:15px;line-height:1.2}
+#cal small{display:block;font-size:10px;font-weight:700;min-height:12px;overflow:hidden}
+#cal .p,#cal .d{background:#3f9c45;color:#fff}#cal .d{background:#1f6128}
+#cal .p small,#cal .d small{color:#fff3a0}
+#cal .h{background:#e8862e;color:#111}#cal .a{background:#c23b31;color:#fff}
+#cal .w small{color:var(--bad)}#cal .l small{color:var(--acc)}
+#cal .now{outline:3px solid #2457d6;outline-offset:-2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><h1 data-t="title"></h1><select id="lang" aria-label="Language"><option value="0">Roman Marathi</option><option value="1">मराठी</option><option value="2">English</option></select></header>
+<nav><button type="button" data-tab="home" data-t="home"></button><button type="button" data-tab="att" data-t="att"></button><button type="button" data-tab="log">Logsheet</button><button type="button" data-tab="udh" data-t="udh"></button><button type="button" data-tab="cfg" data-t="cats"></button></nav>
+<div class="mut" id="msg" role="status">Loading…</div>
+
+<div id="home">
+<label><span data-t="month"></span><input type="month" id="month"></label>
+<div class="hero"><div data-t="left"></div><div id="bal">₹0</div><div id="sum"></div></div>
+<section><h2 data-t="salary"></h2>
+<form id="sf" class="row"><input id="sal" type="number" inputmode="decimal" min="0" step="any" placeholder="₹" required><button disabled data-t="save"></button></form></section>
+<section><h2 data-t="addExp"></h2>
+<form id="ef">
+<div class="row"><label>₹<input id="amt" type="number" inputmode="decimal" min="1" step="any" required></label><label><span data-t="date"></span><input id="date" type="date" required></label></div>
+<label><span data-t="type"></span><select id="cat"></select></label>
+<label><span data-t="note"></span><input id="note" maxlength="80"></label>
+<button disabled data-t="add"></button>
+</form></section>
+<section><h2 data-t="addInc"></h2>
+<form id="if">
+<div class="row"><label>₹<input id="iamt" type="number" inputmode="decimal" min="1" step="any" required></label><label><span data-t="date"></span><input id="idate" type="date" required></label></div>
+<label><span data-t="type"></span><select id="ikind"></select></label>
+<label><span data-t="note"></span><input id="inote" maxlength="80"></label>
+<button disabled data-t="add"></button>
+</form></section>
+<section><h2 data-t="where"></h2><div id="byCat"></div></section>
+<section><h2 data-t="entries"></h2><div id="list"></div></section>
+</div>
+
+<div id="att" hidden>
+<div class="row"><button type="button" id="prev" aria-label="Previous month" style="flex:0 0 48px">‹</button><input type="month" id="amonth" aria-label="Month"><button type="button" id="next" aria-label="Next month" style="flex:0 0 48px">›</button></div>
+<section id="stats" class="row" style="text-align:center;padding:10px 4px"></section>
+<section style="padding:8px"><div id="cal"></div><p class="mut" data-t="calHelp"></p></section>
+<section><form id="af">
+<input id="adate" type="hidden"><h2 id="sel"></h2>
+<div class="row"><button disabled value="p" style="min-height:56px">Single</button><button disabled value="d" style="min-height:56px;background:#1f6128;color:#fff">Double</button></div>
+<label><span data-t="otHr"></span><input id="aot" type="number" inputmode="decimal" min="0" max="24" step="any"></label>
+<details><summary data-t="other"></summary><div class="row" style="margin-top:8px"><select id="ast"></select><button disabled value="x" data-t="save"></button></div></details>
+</form></section>
+<section><details id="rbox"><summary data-t="rates"></summary>
+<form id="rf" style="margin-top:8px">
+<div class="row"><label><span data-t="rDay"></span><input id="rday" type="number" inputmode="decimal" min="0" step="any" required></label><label><span data-t="rDbl"></span><input id="rdbl" type="number" inputmode="decimal" min="0" step="any"></label><label><span data-t="rOt"></span><input id="rot" type="number" inputmode="decimal" min="0" step="any"></label></div>
+<button disabled data-t="save"></button>
+</form><p class="mut" data-t="rHelp"></p></details></section>
+<div class="hero"><div data-t="calc"></div><div id="calc" style="font-size:32px;font-weight:700">₹0</div><div id="split" style="font-weight:600"></div><div id="asum"></div></div>
+<form id="uf2" style="margin-bottom:12px"><button disabled data-t="use"></button></form>
+<section><h2 data-t="att"></h2><div id="alist"></div></section>
+</div>
+
+<div id="log" hidden>
+<section><h2>Logsheet bhara</h2>
+<input id="photo" type="file" hidden><p id="lmsg" role="status" style="font-weight:600"></p>
+<p class="mut">Morning (shift 1): gas 30 kg chya var = 1 tas OT. Shift 2: 40 kg chya var = 1 tas OT. Let = 1 tas OT. Save kela ki hajeri aapoaap lagte.</p></section>
+<section><h2>Aajchi nond</h2>
+<form id="lf">
+<div class="row"><label>Tarikh<input id="ldate" type="date" required></label><label>Shift<select id="lshift"><option value="1">1 (Morning)</option><option value="2">2 (Second)</option></select></label></div>
+<div class="row"><label>Gas (kg)<input id="lcng" type="number" inputmode="decimal" min="0" step="any"></label><label>Ekun km<input id="lkm" type="number" inputmode="decimal" min="0" step="any"></label></div>
+<div class="row"><label>UPI ₹<input id="lupi" type="number" inputmode="decimal" min="0" step="any"></label><label>Cash ₹<input id="lcash" type="number" inputmode="decimal" min="0" step="any"></label></div>
+<label>Route var let?<select id="llate"><option value="0">Nahi</option><option value="1">Ho</option></select></label>
+<button disabled>Save kara</button>
+</form></section>
+<section><h2>Logsheet nondi</h2><p class="mut" id="ltot"></p><div id="llist"></div></section>
+</div>
+
+<div id="udh" hidden>
+<section><h2 data-t="udhari"></h2>
+<form id="uf">
+<label><span data-t="person"></span><input id="uname" maxlength="40" required></label>
+<div class="row"><label>₹<input id="uamt" type="number" inputmode="decimal" min="1" step="any" required></label><label><span data-t="type"></span><select id="udir"><option value="dili" data-t="gave"></option><option value="ghetli" data-t="took"></option></select></label></div>
+<button disabled data-t="add"></button>
+</form>
+<p class="mut" id="usum"></p><div id="ulist"></div></section>
+<section><h2 data-t="emi"></h2>
+<form id="hf">
+<div class="row"><label><span data-t="name"></span><input id="hname" maxlength="40" required></label><label><span data-t="perMonth"></span><input id="hamt" type="number" inputmode="decimal" min="1" step="any" required></label></div>
+<button disabled data-t="add"></button>
+</form>
+<p class="mut" data-t="emiHelp"></p><div id="hlist"></div></section>
+<p class="mut" data-t="udhNote"></p>
+</div>
+
+<div id="cfg" hidden>
+<section><h2 data-t="cats"></h2>
+<form id="cf" class="row"><input id="cname" maxlength="30" required aria-label="Category"><button disabled data-t="add"></button></form>
+<div id="clist"></div></section>
+</div>
+</main>
+<script>
+const $=i=>document.getElementById(i),KEY='pagar-v1';
+const T={
+title:['Pagar Hishob','पगार हिशोब','Salary Tracker'],home:['Hishob','हिशोब','Home'],udh:['Udhari / Hapte','उधारी / हप्ते','Loans / EMI'],cats:['Prakar','प्रकार','Categories'],
+month:['Mahina','महिना','Month'],left:['Shillak','शिल्लक','Balance'],salary:['Ya mahinyacha pagar','या महिन्याचा पगार','This month\'s salary'],save:['Save kara','सेव्ह करा','Save'],
+addExp:['Kharcha liha','खर्च लिहा','Add expense'],addInc:['Itar utpanna','इतर उत्पन्न','Other income'],date:['Tarikh','तारीख','Date'],type:['Prakar','प्रकार','Type'],note:['Teep (havi tar)','टीप (हवी तर)','Note (optional)'],add:['Joda','जोडा','Add'],
+where:['Kuthe kiti kharcha','कुठे किती खर्च','Spending by category'],entries:['Sarv nondi','सर्व नोंदी','All entries'],udhari:['Udhari','उधारी','Money lent / borrowed'],person:['Vyaktiche nav','व्यक्तीचे नाव','Person'],
+gave:['Mi dili','मी दिली','I lent'],took:['Mi ghetli','मी घेतली','I borrowed'],emi:['Hapte (EMI)','हप्ते (EMI)','Instalments (EMI)'],name:['Nav','नाव','Name'],perMonth:['Darmahina ₹','दरमहा ₹','Per month ₹'],
+emiHelp:['"Bharla" dabla ki to hapta kharchat jodla jato.','"भरला" दाबले की हप्ता खर्चात जोडला जातो.','Tap "Paid" to add the instalment to expenses.'],
+udhNote:['Udhari shillak rakmet dharli jaat nahi.','उधारी शिल्लक रकमेत धरली जात नाही.','Lent and borrowed money is not counted in the balance.'],
+pagar:['Pagar','पगार','Salary'],inc:['Itar','इतर','Other'],spent:['Kharcha','खर्च','Spent'],today:['Aaj','आज','Today'],del:['Kadha','काढा','Delete'],sure:['Nakki?','नक्की?','Sure?'],none:['Ajun nond nahi.','अजून नोंद नाही.','Nothing yet.'],
+paid:['Bharla','भरला','Paid'],isPaid:['Bharla ✓','भरला ✓','Paid ✓'],settle:['Mitli','मिटली','Settled'],undo:['Parat ughda','परत उघडा','Reopen'],get:['Yene','येणे','To receive'],give:['Dene','देणे','To pay'],
+saved:['Save zhale.','सेव्ह झाले.','Saved.'],failed:['Save zhale nahi. Parat try kara.','सेव्ह झाले नाही. पुन्हा प्रयत्न करा.','Not saved. Try again.'],
+local:['Nondi fakt ya phone/browser madhye rahtil.','नोंदी फक्त या फोन/ब्राउझरमध्ये राहतील.','Entries stay only in this browser.'],loadFail:['Nondi load zhalya nahit. Page parat ughda.','नोंदी लोड झाल्या नाहीत. पान पुन्हा उघडा.','Could not load. Reopen the page.']};
+Object.assign(T,{att:['Hajeri','हजेरी','Attendance'],rates:['Dar (rate)','दर','Pay rates'],rDay:['Ek duty ₹','एक ड्युटी ₹','Per duty ₹'],rDbl:['Dusri duty ₹','दुसरी ड्युटी ₹','Second duty ₹'],rOt:['OT tasala ₹','OT तासाला ₹','OT per hour ₹'],
+rHelp:['Dusri duty cha dar rikama thevla tar ek duty evdhach dharla jail.','दुसऱ्या ड्युटीचा दर रिकामा ठेवला तर एका ड्युटीएवढाच धरला जाईल.','If the second duty rate is empty, the normal rate is used.'],
+mark:['Hajeri lava','हजेरी लावा','Mark attendance'],duty:['Duty','ड्युटी','Duty'],otHr:['OT taas','OT तास','OT hours'],calc:['Hishobane pagar','हिशोबाने पगार','Calculated pay'],use:['Ha pagar Hishob madhye ghya','हा पगार हिशोबात घ्या','Use as this month\'s salary']});
+T.calHelp=['Tarkhevar dabaa, mag Single kiva Double dabaa.','तारखेवर दाबा, मग Single किंवा Double दाबा.','Tap a date, then Single or Double.'];
+T.other=['Itar (suti, gairhajar, ardha divas)','इतर (सुट्टी, गैरहजर, अर्धा दिवस)','Other (leave, absent, half day)'];
+Object.assign(T,{worked:['Kaam divas','कामाचे दिवस','Days worked'],duties:['Ekun duty','एकूण ड्युटी','Total duties'],otH:['OT taas','OT तास','OT hours'],otD:['OT divas','OT दिवस','OT days']});
+T.needRate=['⚠ Khali "Dar (rate)" madhye duty ani OT cha dar bhara.','⚠ खाली "दर" मध्ये ड्युटी आणि OT चा दर भरा.','⚠ Enter duty and OT rates below.'];
+const ST={p:['Hajar','हजर','Present'],d:['Double duty','डबल ड्युटी','Double duty'],h:['Ardha divas','अर्धा दिवस','Half day'],l:['Pagari suti','पगारी सुट्टी','Paid leave'],w:['Weekly off (bin pagari)','साप्ताहिक सुट्टी (बिनपगारी)','Weekly off (unpaid)'],a:['Gairhajar','गैरहजर','Absent']};
+const BASE=[['Kirana','किराणा','Groceries'],['Bhajipala / Doodh','भाजीपाला / दूध','Vegetables / Milk'],['Chaha / Nashta','चहा / नाश्ता','Tea / Snacks'],['Pravas / Petrol','प्रवास / पेट्रोल','Travel / Petrol'],['Gharbhade','घरभाडे','Rent'],['Veej / Paani / Gas','वीज / पाणी / गॅस','Power / Water / Gas'],['Mobile Recharge','मोबाईल रिचार्ज','Mobile recharge'],['Davakhana','दवाखाना','Medical'],['Shikshan','शिक्षण','Education'],['Hapta (EMI)','हप्ता (EMI)','EMI'],['Itar','इतर','Other']];
+const KINDS={ot:['OT','OT','Overtime'],bhatta:['Bhatta','भत्ता','Allowance'],bonus:['Bonus','बोनस','Bonus'],itar:['Itar','इतर','Other']};
+let L=0;try{L=+localStorage.getItem('pagar-lang')||0}catch(e){}
+const t=k=>T[k][L],catName=c=>BASE.find(b=>b[1]===c)?.[L]??c;
+const now=new Date(),pad=n=>String(n).padStart(2,'0');
+const today=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+$('date').value=$('idate').value=today;$('month').value=today.slice(0,7);
+let data={},db=null,base='',sampler=null,aotDirty=false;
+const rs=n=>(n<0?'-':'')+'₹'+Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const sum=a=>a.reduce((s,[,v])=>s+v.amt,0),pick=p=>Object.entries(data).filter(([k])=>k.startsWith(p));
+const cats=()=>data.cfg?.cats||BASE.map(b=>b[1]);
+function el(tag,c,x){const e=document.createElement(tag);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function btn(label,fn,c){const b=el('button',c,label);b.type='button';b.onclick=()=>fn(b);return b}
+const delBtn=fn=>btn(t('del'),b=>{if(b.dataset.sure)fn();else{b.dataset.sure=1;b.textContent=t('sure')}},'del');
+function item(a,b,...btns){const r=el('div','item'),d=el('div');d.append(el('div',null,a),el('div','mut',b));r.append(d,...btns);return r}
+function fill(id,rows){$(id).replaceChildren(...rows);if(!rows.length)$(id).textContent=t('none')}
+function options(id,list){const s=$(id),old=s.value;s.replaceChildren(...list.map(([v,x])=>{const o=el('option',null,x);o.value=v;return o}));if(list.some(o=>o[0]===old))s.value=old}
+const dm=d=>d.split('-').reverse().join('/');
+function renderAtt(){
+ options('ast',Object.entries(ST).filter(([k])=>k!=='p'&&k!=='d').map(([k,v])=>[k,v[L]]));
+ const m=$('amonth').value,r=data.rate||{},days=pick('a-').filter(([,v])=>v.date.startsWith(m)).sort((a,b)=>b[0].localeCompare(a[0]));
+ const logs=pick('l-').filter(([,v])=>v.date.startsWith(m)),lot={};logs.forEach(([,v])=>lot[v.date]=(lot[v.date]||0)+v.ot);
+ const n=k=>days.filter(([,v])=>v.s===k).length,hrs=days.reduce((s,[,v])=>s+v.ot,0)+Object.values(lot).reduce((s,x)=>s+x,0);
+ const pay=Math.round(((r.day||0)*(n('p')+n('d')+n('l')+n('h')/2)+(r.dbl||r.day||0)*n('d')+(r.ot||0)*hrs)*100)/100;
+ $('calc').textContent=rs(pay);
+ const otPay=Math.round((r.ot||0)*hrs*100)/100;
+ $('split').textContent=!r.day||(hrs&&!r.ot)?t('needRate'):'Duty '+rs(Math.round((pay-otPay)*100)/100)+' + OT '+hrs+' × '+rs(r.ot||0)+' = '+rs(otPay);
+ $('asum').textContent=Object.keys(ST).map(k=>ST[k][L]+' '+n(k)).join(' · ')+' · '+t('otHr')+' '+hrs;
+ [['rday',r.day],['rdbl',r.dbl],['rot',r.ot]].forEach(([i,v])=>{if(document.activeElement!==$(i))$(i).value=v||''});
+ if(!aotDirty)$('aot').value=data['a-'+$('adate').value]?.ot||'';
+ fill('alist',days.map(([k,v])=>item(dm(v.date)+' · '+ST[v.s][L],v.ot+(lot[v.date]||0)?t('otHr')+' '+(v.ot+(lot[v.date]||0))+(lot[v.date]?' (logsheet '+lot[v.date]+')':''):'',delBtn(()=>save(k,null)))));
+ const worked=n('p')+n('d')+n('h');
+ $('stats').replaceChildren(...[['worked',worked],['duties',n('p')+2*n('d')+n('h')/2],['otH',hrs],['otD',new Set([...days.filter(([,v])=>v.ot>0).map(([,v])=>v.date),...Object.keys(lot).filter(d=>lot[d]>0)]).size]].map(([k,v])=>{const d=el('div');const b=el('div',null,v);b.style.fontSize='26px';b.style.fontWeight=700;d.append(b,el('div','mut',t(k)));return d}));
+ calendar(m);
+ $('sel').textContent=dm($('adate').value);
+ return pay;
+}
+function calendar(m){
+ if(!m)return;
+ const [y,mo]=m.split('-').map(Number),cells=['SUN','MON','TUE','WED','THU','FRI','SAT'].map(x=>el('b',null,x));
+ for(let i=new Date(y,mo-1,1).getDay();i>0;i--)cells.push(el('span'));
+ for(let i=1,n=new Date(y,mo,0).getDate();i<=n;i++){
+  const d=m+'-'+pad(i),v=data['a-'+d];
+  const b=btn(String(i),()=>{$('adate').value=d;const x=data['a-'+d];$('ast').value=x&&x.s!=='p'&&x.s!=='d'?x.s:'h';aotDirty=false;$('sel').textContent=dm(d);$('aot').value=x?.ot||'';$('af').scrollIntoView({behavior:'smooth',block:'center'})},(v?.s||'')+(d===today?' now':''));
+  const tag=!v?'':v.s==='w'?'W.Off':v.s==='a'?'Absent':v.s==='l'?'Suti':v.s==='h'?'1/2':v.s==='d'?'Double':'';
+  const o=(v?.ot||0)+pick('l-').reduce((s,[,x])=>s+(x.date===d?x.ot:0),0);
+  b.append(el('small',null,tag),el('small',null,o?'OT '+o+'h':''));
+  cells.push(b);
+ }
+ $('cal').replaceChildren(...cells);
+}
+function renderLog(){
+ const m=$('amonth').value,l=pick('l-').filter(([,v])=>v.date.startsWith(m)).sort((a,b)=>b[0].localeCompare(a[0]));
+ const tot=f=>Math.round(l.reduce((s,[,v])=>s+(v[f]||0),0)*10)/10;
+ $('ltot').textContent=m.split('-').reverse().join('/')+': '+tot('km')+' km · Collection '+rs(tot('upi')+tot('cash'))+' · OT '+tot('ot')+' tas';
+ fill('llist',l.map(([k,v])=>item(dm(v.date)+' · Shift '+v.shift+' · OT '+v.ot,(v.km||0)+' km · '+rs((v.upi||0)+(v.cash||0))+' · Gas '+(v.cng||'--')+' kg'+(v.late?' · Let':''),delBtn(()=>save(k,null)))));
+}
+async function saveLog(){
+ const date=val('ldate'),shift=+val('lshift'),cng=+val('lcng')||0,late=val('llate')==='1';
+ const gas=cng>(shift===1?30:40)?1:0,ot=gas+(late?1:0);
+ if(!await save('l-'+date+'-'+shift,{date,shift,cng,late,ot,km:+val('lkm')||0,upi:+val('lupi')||0,cash:+val('lcash')||0}))return;
+ const a=data['a-'+date],both=data['l-'+date+'-'+(3-shift)];
+ let ok=true;
+ if(!a)ok=await save('a-'+date,{date,s:both?'d':'p',ot:0});
+ else if(both&&a.s==='p')ok=await save('a-'+date,{...a,s:'d'});
+ $('amonth').value=date.slice(0,7);render();
+ const s=!a?(both?'d':'p'):both&&a.s==='p'?'d':a.s;
+ $('lmsg').textContent=!ok?t('failed'):'✓ '+dm(date)+' · Hajeri: '+(s?ST[s][L]:'')+' · OT '+ot+' tas'+(gas?' (gas)':'')+(late?' (let)':'')+(cng?'':' · Gas kg bharla nahi');
+}
+form('lf',saveLog);
+$('photo').onchange=async()=>{
+ const f=$('photo').files[0];if(!f)return;
+ if(!sampler){$('lmsg').textContent='Ithe photo vachta yet nahi. Khali hatane bhara.';return}
+ $('photo').disabled=true;$('lmsg').textContent='Photo vachat ahe…';
+ try{
+  const r=await sampler.json('The image is a PMPML bus logsheet, handwritten, in Marathi and English. Reply with only JSON: {"date":"YYYY-MM-DD","shift":1 or 2,"km":total km number,"cng_kg":number from the total CNG field or remarks or null,"upi":number,"cash":number,"late":true only if a remark says the bus or trip ran late (let, late, ushir) else false}. The sheet writes dates as day/month/year. The shift is often a circled Roman numeral (I or II). Use null for anything you cannot read. Do not guess.',{images:f});
+  const num=x=>x==null?'':x;
+  $('ldate').value=/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:'';
+  $('lshift').value=r.shift===2?'2':'1';
+  $('lcng').value=num(r.cng_kg);$('lkm').value=num(r.km);$('lupi').value=num(r.upi);$('lcash').value=num(r.cash);
+  $('llate').value=r.late===true?'1':'0';
+  if($('ldate').value&&(r.shift===1||r.shift===2))await saveLog();
+  else $('lmsg').textContent='Tarikh kiva shift vachta aali nahi. Khali bhara ani Save kara.';
+ }catch(e){$('lmsg').textContent='Photo vachta aala nahi. Parat try kara kiva khali bhara.'}
+ $('photo').disabled=false;$('photo').value='';
+};
+function render(){
+ renderAtt();renderLog();
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ options('cat',cats().map(c=>[c,catName(c)]));
+ options('ikind',Object.entries(KINDS).map(([k,v])=>[k,v[L]]));
+ const m=$('month').value,sal=data['sal-'+m]?.amt||0,inMonth=([,v])=>v.date.startsWith(m);
+ const ex=pick('e-').filter(inMonth),inc=pick('i-').filter(inMonth),spent=sum(ex),other=sum(inc),left=sal+other-spent;
+ $('bal').textContent=rs(left);
+ $('sum').textContent=t('pagar')+' '+rs(sal)+' · '+t('inc')+' '+rs(other)+' · '+t('spent')+' '+rs(spent)+(m===today.slice(0,7)?' · '+t('today')+' '+rs(sum(ex.filter(([,v])=>v.date===today))):'');
+ if(document.activeElement!==$('sal'))$('sal').value=sal||'';
+ const by={};ex.forEach(([,v])=>by[v.cat]=(by[v.cat]||0)+v.amt);
+ fill('byCat',Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,a])=>{const d=el('div'),b=el('div','bar');b.style.width=(a/spent*100)+'%';d.append(el('div','mut',catName(c)+' — '+rs(a)),b);return d}));
+ fill('list',[...ex,...inc].sort((a,b)=>b[1].date.localeCompare(a[1].date)||b[0].localeCompare(a[0])).map(([k,v])=>{const i=k.startsWith('i-');
+  return item((i?'+ '+(KINDS[v.kind]?.[L]||v.kind):catName(v.cat))+' · '+rs(v.amt),dm(v.date)+(v.note?' · '+v.note:''),delBtn(()=>save(k,null)))}));
+ const u=pick('u-').sort((a,b)=>a[1].done-b[1].done||b[0].localeCompare(a[0])),open=d=>sum(u.filter(([,v])=>!v.done&&v.dir===d));
+ $('usum').textContent=t('get')+' '+rs(open('dili'))+' · '+t('give')+' '+rs(open('ghetli'));
+ fill('ulist',u.map(([k,v])=>item(v.name+' · '+rs(v.amt)+(v.done?' ✓':''),t(v.dir==='dili'?'gave':'took')+' · '+dm(v.date),btn(t(v.done?'undo':'settle'),()=>save(k,{...v,done:!v.done})),delBtn(()=>save(k,null)))));
+ fill('hlist',pick('h-').map(([k,v])=>{const pk='e-'+k+'-'+m,p=btn(t(data[pk]?'isPaid':'paid'),b=>{b.disabled=true;save(pk,{amt:v.amt,date:m===today.slice(0,7)?today:m+'-01',cat:'हप्ता (EMI)',note:v.name})});
+  p.disabled=!!data[pk];return item(v.name+' · '+rs(v.amt),m.split('-').reverse().join('/'),p,delBtn(()=>save(k,null)))}));
+ fill('clist',cats().map(c=>item(catName(c),'',delBtn(()=>{if(cats().length>1)save('cfg',{cats:cats().filter(x=>x!==c)})}))));
+}
+async function save(k,v){
+ try{
+  if(db){const d=db.doc(base+'/'+k);v?await d.set(v):await d.delete()}
+  else{const n={...data};v?n[k]=v:delete n[k];localStorage.setItem(KEY,JSON.stringify(n));data=n;render()}
+  $('msg').textContent=t('saved');return true;
+ }catch(e){$('msg').textContent=t('failed');render();return false}
+}
+function ready(){document.querySelectorAll('form button').forEach(b=>b.disabled=false)}
+function local(){db=null;try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}ready();render();$('rbox').open=!data.rate;$('msg').textContent=t('local')}
+function tab(n){['home','att','log','udh','cfg'].forEach(i=>$(i).hidden=i!==n);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===n))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function form(id,fn){$(id).onsubmit=async e=>{e.preventDefault();const b=e.submitter||$(id).querySelector('button');b.disabled=true;await fn();b.disabled=false}}
+const val=i=>$(i).value.trim();
+form('sf',()=>save('sal-'+$('month').value,{amt:+val('sal')}));
+form('ef',async()=>{const d=val('date');if(await save('e-'+Date.now(),{amt:+val('amt'),date:d,cat:$('cat').value,note:val('note')})){$('amt').value=$('note').value='';$('month').value=d.slice(0,7);render()}});
+form('if',async()=>{const d=val('idate');if(await save('i-'+Date.now(),{amt:+val('iamt'),date:d,kind:$('ikind').value,note:val('inote')})){$('iamt').value=$('inote').value='';$('month').value=d.slice(0,7);render()}});
+form('uf',async()=>{if(await save('u-'+Date.now(),{name:val('uname'),amt:+val('uamt'),dir:$('udir').value,date:today,done:false}))$('uname').value=$('uamt').value=''});
+form('hf',async()=>{if(await save('h-'+Date.now(),{name:val('hname'),amt:+val('hamt')}))$('hname').value=$('hamt').value=''});
+form('cf',async()=>{const n=val('cname');if(n&&!cats().includes(n)&&await save('cfg',{cats:[...cats(),n]}))$('cname').value=''});
+$('adate').value=today;$('amonth').value=today.slice(0,7);
+form('rf',async()=>{if(await save('rate',{day:+val('rday'),dbl:+val('rdbl'),ot:+val('rot')}))$('rbox').open=false});
+$('af').onsubmit=async e=>{e.preventDefault();const k=e.submitter?.value;if(!k)return;const d=val('adate');if(await save('a-'+d,{date:d,s:k==='x'?$('ast').value:k,ot:+val('aot')})){aotDirty=false;$('amonth').value=d.slice(0,7);render()}};
+form('uf2',async()=>{const m=val('amonth'),pay=renderAtt();if(pay&&await save('sal-'+m,{amt:pay})){$('month').value=m;render();tab('home')}});
+$('aot').oninput=()=>{aotDirty=true};
+window.claude?.use?.('sample').then(s=>sampler=s).catch(()=>{});
+$('amonth').onchange=render;
+const step=n=>{const [y,m]=($('amonth').value||today.slice(0,7)).split('-').map(Number),d=new Date(y,m-1+n,1);$('amonth').value=d.getFullYear()+'-'+pad(d.getMonth()+1);render()};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('month').onchange=render;
+$('lang').value=L;$('lang').onchange=()=>{L=+$('lang').value;try{localStorage.setItem('pagar-lang',L)}catch(e){}$('msg').textContent=db?'':$('msg').textContent;render()};
+tab('home');render();
+(async()=>{
+ try{
+  const c=window.claude;if(!c?.use)return local();
+  const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
+  if(!d||!u)return local();
+  db=d;base='data/users/'+await u.id();
+  let first=true;
+  db.collection(base).onSnapshot(s=>{data={};s.docs.forEach(x=>data[x.id]=x.data());if(first){first=false;$('msg').textContent='';ready();$('rbox').open=!data.rate}render()},()=>{$('msg').textContent=t('loadFail')});
+ }catch(e){local()}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.dhaar.pagar'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.dhaar.pagar'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '100') as int)
+        versionName '1.0'
+    }
+    signingConfigs {
+        watt {
+            storeFile rootProject.file('watt.jks')
+            storePassword 'android'
+            keyAlias 'watt'
+            keyPassword 'android'
+        }
+    }
+    buildTypes { debug { signingConfig signingConfigs.watt } }
+}
