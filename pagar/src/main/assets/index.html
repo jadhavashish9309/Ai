@@ -48,6 +48,13 @@ nav button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 <nav><button type="button" data-tab="home" data-t="home"></button><button type="button" data-tab="att" data-t="att"></button><button type="button" data-tab="udh" data-t="udh"></button><button type="button" data-tab="cfg" data-t="cats"></button></nav>
 <div class="mut" id="msg" role="status">Loading…</div>
 
+<section id="auth" hidden><h2 data-t="login"></h2>
+<form id="lf">
+<label>Email<input id="email" type="email" autocomplete="username" autocapitalize="off" required></label>
+<label><span data-t="pass"></span><input id="pw" type="password" autocomplete="current-password" minlength="6" required></label>
+<div class="row"><button value="in" data-t="signIn"></button><button value="up" data-t="signUp"></button></div>
+</form><p class="mut" data-t="loginHelp"></p><p id="lerr" role="alert" style="color:var(--bad);margin:0"></p></section>
+
 <div id="home">
 <label><span data-t="month"></span><input type="month" id="month"></label>
 <div class="hero"><div data-t="left"></div><div id="bal">₹0</div><div id="sum"></div></div>
@@ -112,6 +119,7 @@ nav button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 <section><h2 data-t="cats"></h2>
 <form id="cf" class="row"><input id="cname" maxlength="30" required aria-label="Category"><button disabled data-t="add"></button></form>
 <div id="clist"></div></section>
+<section id="acct" hidden><h2 data-t="account"></h2><p id="who" class="mut"></p><button type="button" id="logout" data-t="signOut"></button></section>
 </div>
 </main>
 <script>
@@ -135,6 +143,10 @@ T.calHelp=['Tarkhevar dabaa, mag Single kiva Double dabaa.','तारखेव�
 T.other=['Itar (suti, gairhajar, ardha divas)','इतर (सुट्टी, गैरहजर, अर्धा दिवस)','Other (leave, absent, half day)'];
 Object.assign(T,{worked:['Kaam divas','कामाचे दिवस','Days worked'],duties:['Ekun duty','एकूण ड्युटी','Total duties'],otH:['OT taas','OT तास','OT hours'],otD:['OT divas','OT दिवस','OT days']});
 T.needRate=['⚠ Khali "Dar (rate)" madhye duty ani OT cha dar bhara.','⚠ खाली "दर" मध्ये ड्युटी आणि OT चा दर भरा.','⚠ Enter duty and OT rates below.'];
+Object.assign(T,{login:['Login kara','लॉगिन करा','Sign in'],pass:['Password (kamit kami 6)','पासवर्ड (किमान ६)','Password (min 6)'],signIn:['Login','लॉगिन','Sign in'],signUp:['Naveen account','नवीन अकाउंट','Create account'],
+loginHelp:['Donhi mobile madhe toch email ani password taka, mhanje nondi donhikade distil.','दोन्ही मोबाईलमध्ये तोच email आणि password टाका, म्हणजे नोंदी दोन्हीकडे दिसतील.','Use the same email and password on both phones to see the same entries.'],
+account:['Account','अकाउंट','Account'],signOut:['Logout','लॉगआउट','Sign out'],synced:['Sync zhale ✓','सिंक झाले ✓','Synced ✓'],pending:['Internet nahi. Nondi nantar sync hotil.','इंटरनेट नाही. नोंदी नंतर सिंक होतील.','Offline. Entries will sync later.'],
+eExists:['Ha email adhich ahe. Login dabaa.','हा email आधीच आहे. लॉगिन दाबा.','This email exists. Tap Sign in.'],eCred:['Email kiva password chukla.','Email किंवा password चुकला.','Wrong email or password.'],eNet:['Login zhale nahi. Internet tapasa.','लॉगिन झाले नाही. इंटरनेट तपासा.','Could not sign in. Check internet.']});
 const ST={p:['Hajar','हजर','Present'],d:['Double duty','डबल ड्युटी','Double duty'],h:['Ardha divas','अर्धा दिवस','Half day'],l:['Pagari suti','पगारी सुट्टी','Paid leave'],w:['Weekly off (bin pagari)','साप्ताहिक सुट्टी (बिनपगारी)','Weekly off (unpaid)'],a:['Gairhajar','गैरहजर','Absent']};
 const BASE=[['Kirana','किराणा','Groceries'],['Bhajipala / Doodh','भाजीपाला / दूध','Vegetables / Milk'],['Chaha / Nashta','चहा / नाश्ता','Tea / Snacks'],['Pravas / Petrol','प्रवास / पेट्रोल','Travel / Petrol'],['Gharbhade','घरभाडे','Rent'],['Veej / Paani / Gas','वीज / पाणी / गॅस','Power / Water / Gas'],['Mobile Recharge','मोबाईल रिचार्ज','Mobile recharge'],['Davakhana','दवाखाना','Medical'],['Shikshan','शिक्षण','Education'],['Hapta (EMI)','हप्ता (EMI)','EMI'],['Itar','इतर','Other']];
 const KINDS={ot:['OT','OT','Overtime'],bhatta:['Bhatta','भत्ता','Allowance'],bonus:['Bonus','बोनस','Bonus'],itar:['Itar','इतर','Other']};
@@ -209,12 +221,66 @@ function render(){
 async function save(k,v){
  try{
   if(db){const d=db.doc(base+'/'+k);v?await d.set(v):await d.delete()}
+  else if(auth){const n={...data};v?n[k]=v:delete n[k];pend[k]=v;data=n;keep();render();$('msg').textContent=t('saved');sync();return true}
   else{const n={...data};v?n[k]=v:delete n[k];localStorage.setItem(KEY,JSON.stringify(n));data=n;render()}
   $('msg').textContent=t('saved');return true;
  }catch(e){$('msg').textContent=t('failed');render();return false}
 }
 function ready(){document.querySelectorAll('form button').forEach(b=>b.disabled=false)}
-function local(){db=null;try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}ready();render();$('rbox').open=!data.rate;$('msg').textContent=t('local')}
+function local(){db=null;data={};try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}$('auth').hidden=false;$('acct').hidden=true;ready();render();$('rbox').open=!data.rate;$('msg').textContent=t('local')}
+const FB_KEY='AIzaSyCWZJk24WZTptLqALt2iv1-acCoYDi-D6Y',FB_DB='https://pagar-d0c3c-default-rtdb.asia-southeast1.firebasedatabase.app';
+let auth=null,pend={},idToken='',idExp=0,queue=Promise.resolve(),first=true;
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const stable=o=>o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>k+':'+stable(o[k])).join()+'}':JSON.stringify(o);
+const overlay=(o,p)=>{const n={...o};for(const k in p)p[k]?n[k]=p[k]:delete n[k];return n};
+function keep(){localStorage.setItem('pagar-u-'+auth.uid,JSON.stringify({data,pend}))}
+async function api(url,opt){const r=await fetch(url,opt),j=await r.json();if(!r.ok)throw Error(j.error?.message||j.error||r.status);return j}
+function setAuth(j){auth={uid:j.localId||j.user_id,email:j.email||auth.email,rt:j.refreshToken||j.refresh_token};idToken=j.idToken||j.id_token;idExp=Date.now()+((+(j.expiresIn||j.expires_in)||3600)-120)*1000;localStorage.setItem('pagar-auth',JSON.stringify(auth))}
+async function token(){
+ if(idToken&&Date.now()<idExp)return idToken;
+ const u=auth,j=await api('https://securetoken.googleapis.com/v1/token?key='+FB_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(u.rt)});
+ if(auth!==u)throw Error('changed');
+ setAuth(j);return idToken;
+}
+function sync(){return queue=queue.then(doSync)}
+async function doSync(){
+ if(!auth)return;
+ const uid=auth.uid,same=()=>auth&&auth.uid===uid;
+ try{
+  const url=FB_DB+'/users/'+uid+'.json?auth='+encodeURIComponent(await token());
+  const remote=await api(url)||{};if(!same())return;
+  const old=read(KEY);
+  if(old){for(const k in old)if(!(k in remote)&&!(k in pend))pend[k]=old[k];keep();localStorage.removeItem(KEY)}
+  const sent={...pend};
+  if(Object.keys(sent).length){await api(url,{method:'PATCH',body:JSON.stringify(sent)});if(!same())return;for(const k in sent)if(pend[k]===sent[k])delete pend[k]}
+  const n=overlay(overlay(remote,sent),pend),changed=stable(n)!==stable(data);
+  data=n;keep();
+  if(changed||first)render();
+  if(first){first=false;$('rbox').open=!data.rate}
+  $('msg').textContent=t('synced');
+ }catch(e){
+  if(!same())return;
+  if(/TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test(e.message))return signOut();
+  $('msg').textContent=t('pending');
+ }
+}
+function signedIn(){
+ const c=read('pagar-u-'+auth.uid)||{};pend=c.pend||{};data=overlay({...read(KEY),...c.data},pend);first=true;
+ $('auth').hidden=true;$('acct').hidden=false;$('who').textContent=auth.email;ready();render();sync();
+}
+function signOut(){auth=null;idToken='';pend={};localStorage.removeItem('pagar-auth');local()}
+$('lf').onsubmit=async e=>{
+ e.preventDefault();const up=e.submitter?.value==='up',bs=$('lf').querySelectorAll('button');bs.forEach(b=>b.disabled=true);$('lerr').textContent='';
+ try{
+  const j=await api('https://identitytoolkit.googleapis.com/v1/accounts:'+(up?'signUp':'signInWithPassword')+'?key='+FB_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pw').value,returnSecureToken:true})});
+  setAuth(j);$('pw').value='';signedIn();
+ }catch(x){$('lerr').textContent=t(/EMAIL_EXISTS/.test(x.message)?'eExists':/INVALID|NOT_FOUND/.test(x.message)?'eCred':'eNet')}
+ bs.forEach(b=>b.disabled=false);
+};
+$('logout').onclick=signOut;
+const poll=()=>{if(auth&&!document.hidden)sync()};
+setInterval(poll,15000);document.addEventListener('visibilitychange',poll);addEventListener('online',poll);
+function start(){auth=read('pagar-auth');if(auth)signedIn();else local()}
 function tab(n){['home','att','udh','cfg'].forEach(i=>$(i).hidden=i!==n);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===n))}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function form(id,fn){$(id).onsubmit=async e=>{e.preventDefault();const b=e.submitter||$(id).querySelector('button');b.disabled=true;await fn();b.disabled=false}}
@@ -238,7 +304,7 @@ $('lang').value=L;$('lang').onchange=()=>{L=+$('lang').value;try{localStorage.se
 tab('home');render();
 (async()=>{
  try{
-  const c=window.claude;if(!c?.use)return local();
+  const c=window.claude;if(!c?.use)return start();
   const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
   if(!d||!u)return local();
   db=d;base='data/users/'+await u.id();
