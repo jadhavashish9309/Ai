@@ -1,0 +1,10 @@
+{
+  "name": "Free LLM (OmniRoute + Claude Code)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm install -g omniroute @anthropic-ai/claude-code",
+  "postStartCommand": "setsid nohup omniroute > /tmp/omniroute.log 2>&1 &",
+  "forwardPorts": [20128],
+  "portsAttributes": {
+    "20128": { "label": "OmniRoute", "visibility": "private" }
+  }
+}
