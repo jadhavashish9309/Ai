@@ -15,10 +15,13 @@ jobs:
         run: |
           if [ -z "$KEY" ]; then echo "::error::Add the KEYSTORE_B64 secret first"; exit 1; fi
           echo "$KEY" | tr -d '[:space:]' | base64 -d > watt.jks
-      - run: gradle :app:assembleDebug :pagar:assembleDebug
+      - run: gradle :app:assembleDebug :pagar:assembleDebug :camera:assembleDebug
       - run: cp app/build/outputs/apk/debug/app-debug.apk WattMeter.apk
       - uses: actions/upload-artifact@v4
         with: { name: WattMeter, path: WattMeter.apk }
       - run: cp pagar/build/outputs/apk/debug/pagar-debug.apk PagarHishob.apk
       - uses: actions/upload-artifact@v4
         with: { name: PagarHishob, path: PagarHishob.apk }
+      - run: cp camera/build/outputs/apk/debug/camera-debug.apk DslrCamera.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: DslrCamera, path: DslrCamera.apk }
